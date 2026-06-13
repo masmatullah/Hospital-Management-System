@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MediCore HMS — Hospital Management System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<!-- ░░ TOAST CONTAINER ░░ -->
+<div id="toastStack" class="toast-stack"></div>
+
+<!-- ░░ SIDEBAR ░░ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-mark">
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+        <rect width="28" height="28" rx="8" fill="#0EA5E9"/>
+        <path d="M14 6v16M6 14h16" stroke="white" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <span class="brand-name">MediCore</span>
+      <span class="brand-tag">HMS v3.2</span>
+    </div>
+    <button class="sidebar-collapse-btn" id="sidebarCollapseBtn" onclick="toggleSidebar()">
+      <i class="fa fa-chevron-left"></i>
+    </button>
+  </div>
+
+  <div class="sidebar-doctor-card">
+    <div class="doctor-avatar" id="sidebarAvatar">
+      <span>DR</span>
+      <div class="status-dot online"></div>
+    </div>
+    <div class="doctor-info">
+      <div class="doctor-name" id="sidebarDoctorName">Dr. Asmat Ullah</div>
+      <div class="doctor-role">Chief Administrator</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">OVERVIEW</div>
+    <a href="#" class="nav-link active" data-section="dashboard" onclick="navigate('dashboard',this)">
+      <i class="fa fa-chart-line nav-icon"></i>
+      <span class="nav-label">Dashboard</span>
+      <span class="nav-pulse" id="dashPulse"></span>
+    </a>
+    <a href="#" class="nav-link" data-section="analytics" onclick="navigate('analytics',this)">
+      <i class="fa fa-chart-pie nav-icon"></i>
+      <span class="nav-label">Analytics</span>
+    </a>
+
+    <div class="nav-section-label">CLINICAL</div>
+    <a href="#" class="nav-link" data-section="patients" onclick="navigate('patients',this)">
+      <i class="fa fa-user-injured nav-icon"></i>
+      <span class="nav-label">Patients</span>
+      <span class="nav-badge" id="patientBadge">248</span>
+    </a>
+    <a href="#" class="nav-link" data-section="doctors" onclick="navigate('doctors',this)">
+      <i class="fa fa-user-doctor nav-icon"></i>
+      <span class="nav-label">Doctors</span>
+    </a>
+    <a href="#" class="nav-link" data-section="appointments" onclick="navigate('appointments',this)">
+      <i class="fa fa-calendar-check nav-icon"></i>
+      <span class="nav-label">Appointments</span>
+      <span class="nav-badge urgent" id="apptBadge">12</span>
+    </a>
+    <a href="#" class="nav-link" data-section="wards" onclick="navigate('wards',this)">
+      <i class="fa fa-bed nav-icon"></i>
+      <span class="nav-label">Wards & Beds</span>
+    </a>
+
+    <div class="nav-section-label">OPERATIONS</div>
+    <a href="#" class="nav-link" data-section="pharmacy" onclick="navigate('pharmacy',this)">
+      <i class="fa fa-pills nav-icon"></i>
+      <span class="nav-label">Pharmacy</span>
+    </a>
+    <a href="#" class="nav-link" data-section="lab" onclick="navigate('lab',this)">
+      <i class="fa fa-flask nav-icon"></i>
+      <span class="nav-label">Laboratory</span>
+      <span class="nav-badge urgent" id="labBadge">5</span>
+    </a>
+    <a href="#" class="nav-link" data-section="billing" onclick="navigate('billing',this)">
+      <i class="fa fa-file-invoice-dollar nav-icon"></i>
+      <span class="nav-label">Billing</span>
+    </a>
+
+    <div class="nav-section-label">SYSTEM</div>
+    <a href="#" class="nav-link" data-section="staff" onclick="navigate('staff',this)">
+      <i class="fa fa-people-group nav-icon"></i>
+      <span class="nav-label">Staff</span>
+    </a>
+    <a href="#" class="nav-link" data-section="settings" onclick="navigate('settings',this)">
+      <i class="fa fa-gear nav-icon"></i>
+      <span class="nav-label">Settings</span>
+    </a>
+  </nav>
+
+  <div class="sidebar-emergency">
+    <div class="emergency-indicator">
+      <span class="emergency-dot"></span>
+      <span>Emergency Active</span>
+    </div>
+    <div class="emergency-count" id="emergencyCount">3 critical cases</div>
+  </div>
+</aside>
+
+<!-- ░░ MAIN ░░ -->
+<div class="main-wrap" id="mainWrap">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="mobile-menu-btn" onclick="toggleMobileSidebar()"><i class="fa fa-bars"></i></button>
+      <div class="breadcrumb">
+        <span class="breadcrumb-hospital">Medicore General Hospital</span>
+        <i class="fa fa-chevron-right breadcrumb-sep"></i>
+        <span class="breadcrumb-page" id="breadcrumbPage">Dashboard</span>
+      </div>
+    </div>
+    <div class="topbar-center">
+      <div class="global-search">
+        <i class="fa fa-magnifying-glass"></i>
+        <input type="text" placeholder="Search patients, doctors, wards…" id="globalSearchInput" oninput="globalSearch(this.value)"/>
+        <kbd>⌘K</kbd>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-date">
+        <i class="fa fa-calendar-days"></i>
+        <span id="topbarDate"></span>
+      </div>
+      <button class="topbar-icon-btn" onclick="toggleTheme()" id="themeBtn" title="Toggle theme">
+        <i class="fa fa-moon" id="themeIcon"></i>
+      </button>
+      <button class="topbar-icon-btn has-notif" onclick="navigate('billing',null)" title="Notifications">
+        <i class="fa fa-bell"></i>
+        <span class="notif-dot"></span>
+      </button>
+      <div class="topbar-profile" onclick="navigate('settings',null)">
+        <div class="tp-avatar">DR</div>
+        <div class="tp-info">
+          <span class="tp-name">Dr. Asmat Ullah</span>
+          <span class="tp-role">Administrator</span>
+        </div>
+        <i class="fa fa-chevron-down tp-caret"></i>
+      </div>
+    </div>
+  </header>
+
+  <!-- ══════════ SECTION: DASHBOARD ══════════ -->
+  <section class="page-section active" id="sec-dashboard">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title" id="dashGreeting">Good morning, Dr. Asmat</h1>
+        <p class="page-subtitle">Here's what's happening at Medicore General today.</p>
+      </div>
+      <div class="page-header-actions">
+        <button class="btn btn-ghost" onclick="exportReport()"><i class="fa fa-download"></i> Export Report</button>
+        <button class="btn btn-primary" onclick="openModal('newPatientModal')"><i class="fa fa-plus"></i> New Patient</button>
+      </div>
+    </div>
+
+    <!-- KPI STRIP -->
+    <div class="kpi-strip">
+      <div class="kpi-card" data-color="blue">
+        <div class="kpi-top">
+          <div class="kpi-icon blue"><i class="fa fa-user-injured"></i></div>
+          <div class="kpi-trend up"><i class="fa fa-arrow-trend-up"></i> +12%</div>
+        </div>
+        <div class="kpi-value" id="kpiPatients">0</div>
+        <div class="kpi-label">Total Patients</div>
+        <div class="kpi-bar"><div class="kpi-bar-fill blue" style="width:72%"></div></div>
+      </div>
+      <div class="kpi-card" data-color="emerald">
+        <div class="kpi-top">
+          <div class="kpi-icon emerald"><i class="fa fa-bed"></i></div>
+          <div class="kpi-trend up"><i class="fa fa-arrow-trend-up"></i> +3</div>
+        </div>
+        <div class="kpi-value" id="kpiBeds">0</div>
+        <div class="kpi-label">Beds Occupied</div>
+        <div class="kpi-bar"><div class="kpi-bar-fill emerald" style="width:84%"></div></div>
+      </div>
+      <div class="kpi-card" data-color="violet">
+        <div class="kpi-top">
+          <div class="kpi-icon violet"><i class="fa fa-user-doctor"></i></div>
+          <div class="kpi-trend neutral"><i class="fa fa-minus"></i> same</div>
+        </div>
+        <div class="kpi-value" id="kpiDoctors">0</div>
+        <div class="kpi-label">Doctors On Duty</div>
+        <div class="kpi-bar"><div class="kpi-bar-fill violet" style="width:60%"></div></div>
+      </div>
+      <div class="kpi-card" data-color="amber">
+        <div class="kpi-top">
+          <div class="kpi-icon amber"><i class="fa fa-calendar-check"></i></div>
+          <div class="kpi-trend up"><i class="fa fa-arrow-trend-up"></i> +8</div>
+        </div>
+        <div class="kpi-value" id="kpiAppts">0</div>
+        <div class="kpi-label">Today's Appointments</div>
+        <div class="kpi-bar"><div class="kpi-bar-fill amber" style="width:55%"></div></div>
+      </div>
+      <div class="kpi-card" data-color="rose">
+        <div class="kpi-top">
+          <div class="kpi-icon rose"><i class="fa fa-heart-pulse"></i></div>
+          <div class="kpi-trend down"><i class="fa fa-arrow-trend-down"></i> -1</div>
+        </div>
+        <div class="kpi-value" id="kpiEmergency">0</div>
+        <div class="kpi-label">Emergency Cases</div>
+        <div class="kpi-bar"><div class="kpi-bar-fill rose" style="width:30%"></div></div>
+      </div>
+      <div class="kpi-card" data-color="teal">
+        <div class="kpi-top">
+          <div class="kpi-icon teal"><i class="fa fa-syringe"></i></div>
+          <div class="kpi-trend up"><i class="fa fa-arrow-trend-up"></i> +5</div>
+        </div>
+        <div class="kpi-value" id="kpiSurgeries">0</div>
+        <div class="kpi-label">Surgeries Today</div>
+        <div class="kpi-bar"><div class="kpi-bar-fill teal" style="width:40%"></div></div>
+      </div>
+    </div>
+
+    <!-- DASHBOARD GRID -->
+    <div class="dashboard-grid">
+
+      <!-- Patient Flow Chart -->
+      <div class="dash-card span-2">
+        <div class="dash-card-header">
+          <div>
+            <h3 class="dash-card-title">Patient Flow</h3>
+            <p class="dash-card-sub">Admissions vs Discharges — last 7 days</p>
+          </div>
+          <div class="chart-tabs">
+            <button class="chart-tab active" onclick="switchPatientChart('week',this)">Week</button>
+            <button class="chart-tab" onclick="switchPatientChart('month',this)">Month</button>
+          </div>
+        </div>
+        <canvas id="patientFlowChart" height="200"></canvas>
+      </div>
+
+      <!-- Bed Occupancy Donut -->
+      <div class="dash-card">
+        <div class="dash-card-header">
+          <div>
+            <h3 class="dash-card-title">Bed Occupancy</h3>
+            <p class="dash-card-sub">Across all wards</p>
+          </div>
+        </div>
+        <div class="donut-wrap">
+          <canvas id="bedOccupancyChart" height="180"></canvas>
+          <div class="donut-center">
+            <span class="donut-pct" id="bedPct">84%</span>
+            <span class="donut-lbl">Occupied</span>
+          </div>
+        </div>
+        <div id="bedLegend" class="ward-legend"></div>
+      </div>
+
+      <!-- Today's Schedule -->
+      <div class="dash-card">
+        <div class="dash-card-header">
+          <h3 class="dash-card-title">Today's Schedule</h3>
+          <button class="btn btn-ghost btn-sm" onclick="navigate('appointments',null)">View all</button>
+        </div>
+        <div class="schedule-list" id="dashScheduleList"></div>
+      </div>
+
+      <!-- Revenue Chart -->
+      <div class="dash-card span-2">
+        <div class="dash-card-header">
+          <div>
+            <h3 class="dash-card-title">Revenue Overview</h3>
+            <p class="dash-card-sub">Monthly billing — current year</p>
+          </div>
+          <div class="revenue-total">
+            <span class="rev-amount" id="revTotal">$0</span>
+            <span class="rev-label">YTD Total</span>
+          </div>
+        </div>
+        <canvas id="revenueChart" height="180"></canvas>
+      </div>
+
+      <!-- Department Load -->
+      <div class="dash-card">
+        <div class="dash-card-header">
+          <h3 class="dash-card-title">Department Load</h3>
+          <p class="dash-card-sub">Patient distribution</p>
+        </div>
+        <div id="deptLoadList" class="dept-load-list"></div>
+      </div>
+
+      <!-- Recent Patients -->
+      <div class="dash-card span-2">
+        <div class="dash-card-header">
+          <h3 class="dash-card-title">Recent Admissions</h3>
+          <button class="btn btn-ghost btn-sm" onclick="navigate('patients',null)">All patients</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr>
+              <th>Patient</th><th>ID</th><th>Ward</th><th>Doctor</th><th>Admission</th><th>Status</th><th>Action</th>
+            </tr></thead>
+            <tbody id="dashPatientTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Critical Alerts -->
+      <div class="dash-card">
+        <div class="dash-card-header">
+          <h3 class="dash-card-title">Critical Alerts</h3>
+          <span class="alert-count-badge" id="alertCountBadge">0</span>
+        </div>
+        <div id="criticalAlertsList" class="alerts-list"></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ══════════ SECTION: PATIENTS ══════════ -->
+  <section class="page-section" id="sec-patients">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Patients</h1>
+        <p class="page-subtitle">All registered patients — <span id="patientCount">0</span> total</p>
+      </div>
+      <div class="page-header-actions">
+        <button class="btn btn-ghost" onclick="filterPatients('all')" id="pf-all">All</button>
+        <button class="btn btn-ghost" onclick="filterPatients('inpatient')" id="pf-in">Inpatient</button>
+        <button class="btn btn-ghost" onclick="filterPatients('outpatient')" id="pf-out">Outpatient</button>
+        <button class="btn btn-ghost" onclick="filterPatients('critical')" id="pf-crit">Critical</button>
+        <button class="btn btn-primary" onclick="openModal('newPatientModal')"><i class="fa fa-plus"></i> Add Patient</button>
+      </div>
+    </div>
+    <div class="section-search-bar">
+      <div class="search-field">
+        <i class="fa fa-magnifying-glass"></i>
+        <input type="text" placeholder="Search by name, ID, doctor…" id="patientSearchInput" oninput="searchPatients(this.value)"/>
+      </div>
+      <select class="filter-select" id="patientDeptFilter" onchange="searchPatients(document.getElementById('patientSearchInput').value)">
+        <option value="">All Departments</option>
+        <option>Cardiology</option><option>Neurology</option><option>Orthopedics</option>
+        <option>Pediatrics</option><option>Oncology</option><option>Emergency</option><option>General</option>
+      </select>
+    </div>
+    <div class="table-card">
+      <table class="data-table full-table">
+        <thead><tr>
+          <th>Patient</th><th>ID</th><th>Age/Sex</th><th>Department</th><th>Ward</th><th>Doctor</th><th>Admission Date</th><th>Diagnosis</th><th>Status</th><th>Actions</th>
+        </tr></thead>
+        <tbody id="patientTableBody"></tbody>
+      </table>
+      <div class="table-pagination" id="patientPagination"></div>
+    </div>
+  </section>
+
+  <!-- ══════════ SECTION: DOCTORS ══════════ -->
+  <section class="page-section" id="sec-doctors">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Medical Staff</h1>
+        <p class="page-subtitle">Doctors, consultants and specialists</p>
+      </div>
+      <button class="btn btn-primary" onclick="openModal('newDoctorModal')"><i class="fa fa-plus"></i> Add Doctor</button>
+    </div>
+    <div class="doctor-grid" id="doctorGrid"></div>
+  </section>
+
+  <!-- ══════════ SECTION: APPOINTMENTS ══════════ -->
+  <section class="page-section" id="sec-appointments">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Appointments</h1>
+        <p class="page-subtitle">Scheduled consultations and procedures</p>
+      </div>
+      <button class="btn btn-primary" onclick="openModal('newApptModal')"><i class="fa fa-plus"></i> Schedule</button>
+    </div>
+    <div class="appointments-layout">
+      <div class="appt-calendar-panel">
+        <div class="mini-calendar" id="miniCalendar"></div>
+      </div>
+      <div class="appt-list-panel">
+        <div class="appt-day-header" id="apptDayHeader">Today's Appointments</div>
+        <div id="appointmentList" class="appointment-list-full"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ SECTION: WARDS ══════════ -->
+  <section class="page-section" id="sec-wards">
+    <div class="page-header">
+      <div><h1 class="page-title">Wards & Beds</h1>
+      <p class="page-subtitle">Real-time bed management across all wards</p></div>
+    </div>
+    <div class="wards-stats-row" id="wardsStatsRow"></div>
+    <div class="ward-floors" id="wardFloors"></div>
+  </section>
+
+  <!-- ══════════ SECTION: PHARMACY ══════════ -->
+  <section class="page-section" id="sec-pharmacy">
+    <div class="page-header">
+      <div><h1 class="page-title">Pharmacy</h1>
+      <p class="page-subtitle">Drug inventory & dispensing</p></div>
+      <button class="btn btn-primary" onclick="openModal('addDrugModal')"><i class="fa fa-plus"></i> Add Drug</button>
+    </div>
+    <div class="pharmacy-grid">
+      <div class="pharma-summary-cards" id="pharmaSummaryCards"></div>
+      <div class="table-card">
+        <div class="table-search-row">
+          <div class="search-field">
+            <i class="fa fa-magnifying-glass"></i>
+            <input type="text" placeholder="Search drugs…" id="drugSearchInput" oninput="searchDrugs(this.value)"/>
+          </div>
+          <select class="filter-select" id="drugCatFilter" onchange="searchDrugs(document.getElementById('drugSearchInput').value)">
+            <option value="">All Categories</option>
+            <option>Analgesics</option><option>Antibiotics</option><option>Cardiology</option>
+            <option>Neurology</option><option>Oncology</option><option>Vitamins</option>
+          </select>
+        </div>
+        <table class="data-table full-table">
+          <thead><tr><th>Drug Name</th><th>Category</th><th>Stock</th><th>Unit</th><th>Expiry</th><th>Supplier</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="drugTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ SECTION: LAB ══════════ -->
+  <section class="page-section" id="sec-lab">
+    <div class="page-header">
+      <div><h1 class="page-title">Laboratory</h1>
+      <p class="page-subtitle">Test requests, results & pathology</p></div>
+      <button class="btn btn-primary" onclick="openModal('newLabModal')"><i class="fa fa-plus"></i> New Test</button>
+    </div>
+    <div class="lab-kpi-row" id="labKpiRow"></div>
+    <div class="table-card">
+      <table class="data-table full-table">
+        <thead><tr><th>Test ID</th><th>Patient</th><th>Test Name</th><th>Category</th><th>Requested By</th><th>Date</th><th>Priority</th><th>Status</th><th>Result</th></tr></thead>
+        <tbody id="labTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ══════════ SECTION: BILLING ══════════ -->
+  <section class="page-section" id="sec-billing">
+    <div class="page-header">
+      <div><h1 class="page-title">Billing & Finance</h1>
+      <p class="page-subtitle">Invoices, payments and financial overview</p></div>
+      <button class="btn btn-primary" onclick="openModal('newInvoiceModal')"><i class="fa fa-plus"></i> New Invoice</button>
+    </div>
+    <div class="billing-kpi-row" id="billingKpiRow"></div>
+    <div class="billing-layout">
+      <div class="table-card flex-1">
+        <h3 class="sub-section-title">Recent Invoices</h3>
+        <table class="data-table full-table">
+          <thead><tr><th>Invoice #</th><th>Patient</th><th>Services</th><th>Amount</th><th>Insurance</th><th>Balance</th><th>Date</th><th>Status</th></tr></thead>
+          <tbody id="invoiceTableBody"></tbody>
+        </table>
+      </div>
+      <div class="billing-sidebar">
+        <div class="card-panel">
+          <h3 class="sub-section-title">Payment Methods</h3>
+          <canvas id="paymentMethodChart" height="180"></canvas>
+        </div>
+        <div class="card-panel">
+          <h3 class="sub-section-title">Pending Payments</h3>
+          <div id="pendingPaymentsList" class="pending-list"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ SECTION: ANALYTICS ══════════ -->
+  <section class="page-section" id="sec-analytics">
+    <div class="page-header">
+      <div><h1 class="page-title">Analytics</h1>
+      <p class="page-subtitle">Hospital performance metrics & trends</p></div>
+      <select class="filter-select" id="analyticsRange" onchange="renderAnalytics()">
+        <option value="7">Last 7 Days</option>
+        <option value="30" selected>Last 30 Days</option>
+        <option value="90">Last 90 Days</option>
+        <option value="365">This Year</option>
+      </select>
+    </div>
+    <div class="analytics-grid">
+      <div class="dash-card span-2">
+        <div class="dash-card-header"><h3 class="dash-card-title">Patient Demographics</h3></div>
+        <canvas id="demographicsChart" height="220"></canvas>
+      </div>
+      <div class="dash-card">
+        <div class="dash-card-header"><h3 class="dash-card-title">Age Distribution</h3></div>
+        <canvas id="ageChart" height="220"></canvas>
+      </div>
+      <div class="dash-card">
+        <div class="dash-card-header"><h3 class="dash-card-title">Diagnosis Categories</h3></div>
+        <canvas id="diagnosisChart" height="220"></canvas>
+      </div>
+      <div class="dash-card span-2">
+        <div class="dash-card-header"><h3 class="dash-card-title">Monthly Admission Trend</h3></div>
+        <canvas id="admissionTrendChart" height="200"></canvas>
+      </div>
+      <div class="dash-card">
+        <div class="dash-card-header"><h3 class="dash-card-title">Avg. Length of Stay (days)</h3></div>
+        <canvas id="losChart" height="220"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ SECTION: STAFF ══════════ -->
+  <section class="page-section" id="sec-staff">
+    <div class="page-header">
+      <div><h1 class="page-title">Staff Management</h1>
+      <p class="page-subtitle">All hospital employees and shifts</p></div>
+    </div>
+    <div class="staff-grid" id="staffGrid"></div>
+  </section>
+
+  <!-- ══════════ SECTION: SETTINGS ══════════ -->
+  <section class="page-section" id="sec-settings">
+    <div class="page-header">
+      <div><h1 class="page-title">Settings</h1>
+      <p class="page-subtitle">Hospital configuration & preferences</p></div>
+      <button class="btn btn-primary" onclick="saveSettings()"><i class="fa fa-check"></i> Save Changes</button>
+    </div>
+    <div class="settings-layout">
+      <div class="settings-nav-panel">
+        <button class="settings-nav-btn active" onclick="showSettingsTab('hospital',this)">Hospital Info</button>
+        <button class="settings-nav-btn" onclick="showSettingsTab('profile',this)">My Profile</button>
+        <button class="settings-nav-btn" onclick="showSettingsTab('notifications',this)">Notifications</button>
+        <button class="settings-nav-btn" onclick="showSettingsTab('appearance',this)">Appearance</button>
+        <button class="settings-nav-btn" onclick="showSettingsTab('security',this)">Security</button>
+      </div>
+      <div class="settings-content-panel">
+        <!-- Hospital Info -->
+        <div class="settings-tab active" id="stab-hospital">
+          <h3 class="settings-section-title">Hospital Information</h3>
+          <div class="settings-form-grid">
+            <div class="form-field"><label>Hospital Name</label><input type="text" value="Medicore General Hospital" class="form-input"/></div>
+            <div class="form-field"><label>License Number</label><input type="text" value="MGH-2024-0047" class="form-input"/></div>
+            <div class="form-field"><label>Address</label><input type="text" value="142 Medical Drive, Boston, MA 02101" class="form-input"/></div>
+            <div class="form-field"><label>Phone</label><input type="text" value="+1 (617) 555-0192" class="form-input"/></div>
+            <div class="form-field"><label>Emergency Line</label><input type="text" value="+1 (617) 555-9911" class="form-input"/></div>
+            <div class="form-field"><label>Email</label><input type="email" value="admin@medicore.health" class="form-input"/></div>
+            <div class="form-field"><label>Total Beds</label><input type="number" value="350" class="form-input"/></div>
+            <div class="form-field"><label>Founded</label><input type="text" value="1987" class="form-input"/></div>
+          </div>
+        </div>
+        <!-- Profile -->
+        <div class="settings-tab" id="stab-profile">
+          <h3 class="settings-section-title">My Profile</h3>
+          <div class="profile-avatar-section">
+            <div class="settings-avatar">DR</div>
+            <div>
+              <div class="settings-name">Dr. Asmat Ullah</div>
+              <div class="settings-role">Chief Administrator · Cardiology</div>
+              <button class="btn btn-ghost btn-sm">Change Photo</button>
+            </div>
+          </div>
+          <div class="settings-form-grid">
+            <div class="form-field"><label>First Name</label><input type="text" value="Rebecca" class="form-input"/></div>
+            <div class="form-field"><label>Last Name</label><input type="text" value="Chen" class="form-input"/></div>
+            <div class="form-field"><label>Specialization</label><input type="text" value="Cardiology" class="form-input"/></div>
+            <div class="form-field"><label>License No.</label><input type="text" value="MD-MA-19823" class="form-input"/></div>
+            <div class="form-field"><label>Email</label><input type="email" value="r.chen@medicore.health" class="form-input"/></div>
+            <div class="form-field"><label>Phone</label><input type="text" value="+1 (617) 555-0144" class="form-input"/></div>
+          </div>
+        </div>
+        <!-- Notifications -->
+        <div class="settings-tab" id="stab-notifications">
+          <h3 class="settings-section-title">Notification Preferences</h3>
+          <div class="toggle-list">
+            <div class="toggle-row"><div><div class="toggle-label">Emergency Alerts</div><div class="toggle-desc">Critical patient events</div></div><label class="toggle-switch"><input type="checkbox" checked/><span class="toggle-slider"></span></label></div>
+            <div class="toggle-row"><div><div class="toggle-label">Appointment Reminders</div><div class="toggle-desc">15 min before scheduled appointments</div></div><label class="toggle-switch"><input type="checkbox" checked/><span class="toggle-slider"></span></label></div>
+            <div class="toggle-row"><div><div class="toggle-label">Lab Results Ready</div><div class="toggle-desc">Notify when test results are available</div></div><label class="toggle-switch"><input type="checkbox" checked/><span class="toggle-slider"></span></label></div>
+            <div class="toggle-row"><div><div class="toggle-label">Low Drug Inventory</div><div class="toggle-desc">When stock falls below threshold</div></div><label class="toggle-switch"><input type="checkbox" checked/><span class="toggle-slider"></span></label></div>
+            <div class="toggle-row"><div><div class="toggle-label">Billing Overdue</div><div class="toggle-desc">Unpaid invoices past 30 days</div></div><label class="toggle-switch"><input type="checkbox"/><span class="toggle-slider"></span></label></div>
+            <div class="toggle-row"><div><div class="toggle-label">Daily Summary Email</div><div class="toggle-desc">End-of-day operational report</div></div><label class="toggle-switch"><input type="checkbox" checked/><span class="toggle-slider"></span></label></div>
+          </div>
+        </div>
+        <!-- Appearance -->
+        <div class="settings-tab" id="stab-appearance">
+          <h3 class="settings-section-title">Appearance</h3>
+          <div class="appearance-options">
+            <div class="form-field"><label>Theme</label>
+              <div class="theme-options">
+                <button class="theme-opt active" onclick="setTheme('light',this)"><i class="fa fa-sun"></i> Light</button>
+                <button class="theme-opt" onclick="setTheme('dark',this)"><i class="fa fa-moon"></i> Dark</button>
+              </div>
+            </div>
+            <div class="form-field"><label>Accent Color</label>
+              <div class="color-swatches">
+                <button class="swatch active" style="background:#0EA5E9" onclick="setAccent('#0EA5E9',this)"></button>
+                <button class="swatch" style="background:#6366F1" onclick="setAccent('#6366F1',this)"></button>
+                <button class="swatch" style="background:#10B981" onclick="setAccent('#10B981',this)"></button>
+                <button class="swatch" style="background:#F59E0B" onclick="setAccent('#F59E0B',this)"></button>
+                <button class="swatch" style="background:#EF4444" onclick="setAccent('#EF4444',this)"></button>
+                <button class="swatch" style="background:#8B5CF6" onclick="setAccent('#8B5CF6',this)"></button>
+              </div>
+            </div>
+            <div class="form-field"><label>Sidebar</label>
+              <div class="theme-options">
+                <button class="theme-opt active">Expanded</button>
+                <button class="theme-opt" onclick="toggleSidebar()">Collapsed</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Security -->
+        <div class="settings-tab" id="stab-security">
+          <h3 class="settings-section-title">Security</h3>
+          <div class="settings-form-grid">
+            <div class="form-field"><label>Current Password</label><input type="password" placeholder="••••••••" class="form-input"/></div>
+            <div class="form-field"><label>New Password</label><input type="password" placeholder="••••••••" class="form-input"/></div>
+            <div class="form-field"><label>Confirm Password</label><input type="password" placeholder="••••••••" class="form-input"/></div>
+          </div>
+          <div class="toggle-list">
+            <div class="toggle-row"><div><div class="toggle-label">Two-Factor Authentication</div><div class="toggle-desc">SMS or authenticator app</div></div><label class="toggle-switch"><input type="checkbox" checked/><span class="toggle-slider"></span></label></div>
+            <div class="toggle-row"><div><div class="toggle-label">Session Timeout</div><div class="toggle-desc">Auto-logout after 30 minutes</div></div><label class="toggle-switch"><input type="checkbox" checked/><span class="toggle-slider"></span></label></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div><!-- /main-wrap -->
+
+<!-- ░░░░░░░ MODALS ░░░░░░░ -->
+
+<!-- New Patient Modal -->
+<div class="modal-backdrop" id="newPatientModal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h3><i class="fa fa-user-plus"></i> Register New Patient</h3>
+      <button class="modal-close" onclick="closeModal('newPatientModal')"><i class="fa fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-form-grid">
+        <div class="form-field"><label>First Name *</label><input type="text" id="np-first" placeholder="John" class="form-input"/></div>
+        <div class="form-field"><label>Last Name *</label><input type="text" id="np-last" placeholder="Doe" class="form-input"/></div>
+        <div class="form-field"><label>Date of Birth</label><input type="date" id="np-dob" class="form-input"/></div>
+        <div class="form-field"><label>Gender</label>
+          <select id="np-gender" class="form-input">
+            <option>Male</option><option>Female</option><option>Other</option>
+          </select>
+        </div>
+        <div class="form-field"><label>Phone</label><input type="tel" id="np-phone" placeholder="+1 555 000 0000" class="form-input"/></div>
+        <div class="form-field"><label>Blood Group</label>
+          <select id="np-blood" class="form-input">
+            <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+            <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+          </select>
+        </div>
+        <div class="form-field"><label>Department</label>
+          <select id="np-dept" class="form-input">
+            <option>Cardiology</option><option>Neurology</option><option>Orthopedics</option>
+            <option>Pediatrics</option><option>Oncology</option><option>Emergency</option><option>General</option>
+          </select>
+        </div>
+        <div class="form-field"><label>Assign Doctor</label>
+          <select id="np-doctor" class="form-input" ></select>
+        </div>
+        <div class="form-field"><label>Ward</label>
+          <select id="np-ward" class="form-input">
+            <option>ICU</option><option>General A</option><option>General B</option>
+            <option>Pediatric</option><option>Maternity</option><option>Surgical</option>
+          </select>
+        </div>
+        <div class="form-field"><label>Patient Type</label>
+          <select id="np-type" class="form-input">
+            <option value="inpatient">Inpatient</option><option value="outpatient">Outpatient</option>
+          </select>
+        </div>
+        <div class="form-field col-span-2"><label>Diagnosis / Chief Complaint</label>
+          <input type="text" id="np-diagnosis" placeholder="Primary diagnosis or presenting complaint" class="form-input"/>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('newPatientModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addNewPatient()"><i class="fa fa-check"></i> Register Patient</button>
+    </div>
+  </div>
+</div>
+
+<!-- New Doctor Modal -->
+<div class="modal-backdrop" id="newDoctorModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3><i class="fa fa-user-doctor"></i> Add Doctor</h3>
+      <button class="modal-close" onclick="closeModal('newDoctorModal')"><i class="fa fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-form-grid">
+        <div class="form-field"><label>Full Name *</label><input type="text" id="nd-name" placeholder="Dr. Full Name" class="form-input"/></div>
+        <div class="form-field"><label>Specialization *</label><input type="text" id="nd-spec" placeholder="e.g. Cardiology" class="form-input"/></div>
+        <div class="form-field"><label>License No.</label><input type="text" id="nd-license" placeholder="MD-XXXXX" class="form-input"/></div>
+        <div class="form-field"><label>Experience (years)</label><input type="number" id="nd-exp" placeholder="10" class="form-input"/></div>
+        <div class="form-field"><label>Availability</label>
+          <select id="nd-avail" class="form-input">
+            <option value="on-duty">On Duty</option><option value="on-call">On Call</option><option value="off-duty">Off Duty</option>
+          </select>
+        </div>
+        <div class="form-field"><label>Phone</label><input type="tel" id="nd-phone" placeholder="+1 555 000 0000" class="form-input"/></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('newDoctorModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addNewDoctor()"><i class="fa fa-check"></i> Add Doctor</button>
+    </div>
+  </div>
+</div>
+
+<!-- New Appointment Modal -->
+<div class="modal-backdrop" id="newApptModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3><i class="fa fa-calendar-plus"></i> Schedule Appointment</h3>
+      <button class="modal-close" onclick="closeModal('newApptModal')"><i class="fa fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-form-grid">
+        <div class="form-field"><label>Patient *</label><input type="text" id="na-patient" placeholder="Patient name or ID" class="form-input"/></div>
+        <div class="form-field"><label>Doctor *</label><select id="na-doctor" class="form-input"></select></div>
+        <div class="form-field"><label>Date *</label><input type="date" id="na-date" class="form-input"/></div>
+        <div class="form-field"><label>Time *</label><input type="time" id="na-time" class="form-input"/></div>
+        <div class="form-field"><label>Type</label>
+          <select id="na-type" class="form-input">
+            <option>Consultation</option><option>Follow-up</option><option>Surgery</option>
+            <option>Procedure</option><option>Emergency</option>
+          </select>
+        </div>
+        <div class="form-field"><label>Priority</label>
+          <select id="na-priority" class="form-input">
+            <option value="normal">Normal</option><option value="urgent">Urgent</option><option value="critical">Critical</option>
+          </select>
+        </div>
+        <div class="form-field col-span-2"><label>Notes</label><input type="text" id="na-notes" placeholder="Additional notes…" class="form-input"/></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('newApptModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addNewAppointment()"><i class="fa fa-check"></i> Schedule</button>
+    </div>
+  </div>
+</div>
+
+<!-- New Lab Test Modal -->
+<div class="modal-backdrop" id="newLabModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3><i class="fa fa-flask"></i> Request Lab Test</h3>
+      <button class="modal-close" onclick="closeModal('newLabModal')"><i class="fa fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-form-grid">
+        <div class="form-field"><label>Patient *</label><input type="text" id="nl-patient" placeholder="Patient name" class="form-input"/></div>
+        <div class="form-field"><label>Test Name *</label><input type="text" id="nl-test" placeholder="e.g. Complete Blood Count" class="form-input"/></div>
+        <div class="form-field"><label>Category</label>
+          <select id="nl-cat" class="form-input">
+            <option>Hematology</option><option>Biochemistry</option><option>Microbiology</option>
+            <option>Radiology</option><option>Pathology</option><option>Immunology</option>
+          </select>
+        </div>
+        <div class="form-field"><label>Priority</label>
+          <select id="nl-priority" class="form-input">
+            <option value="routine">Routine</option><option value="urgent">Urgent</option><option value="stat">STAT</option>
+          </select>
+        </div>
+        <div class="form-field"><label>Requested By</label><select id="nl-doctor" class="form-input"></select></div>
+        <div class="form-field"><label>Sample Type</label>
+          <select id="nl-sample" class="form-input">
+            <option>Blood</option><option>Urine</option><option>Stool</option><option>Swab</option><option>Tissue</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('newLabModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addNewLabTest()"><i class="fa fa-check"></i> Request Test</button>
+    </div>
+  </div>
+</div>
+
+<!-- New Invoice Modal -->
+<div class="modal-backdrop" id="newInvoiceModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3><i class="fa fa-file-invoice-dollar"></i> Create Invoice</h3>
+      <button class="modal-close" onclick="closeModal('newInvoiceModal')"><i class="fa fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-form-grid">
+        <div class="form-field"><label>Patient *</label><input type="text" id="ni-patient" placeholder="Patient name" class="form-input"/></div>
+        <div class="form-field"><label>Services</label><input type="text" id="ni-services" placeholder="e.g. Consultation, Lab Tests" class="form-input"/></div>
+        <div class="form-field"><label>Amount ($) *</label><input type="number" id="ni-amount" placeholder="0.00" class="form-input"/></div>
+        <div class="form-field"><label>Insurance ($)</label><input type="number" id="ni-insurance" placeholder="0.00" class="form-input"/></div>
+        <div class="form-field"><label>Status</label>
+          <select id="ni-status" class="form-input">
+            <option value="pending">Pending</option><option value="paid">Paid</option><option value="partial">Partial</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('newInvoiceModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addNewInvoice()"><i class="fa fa-check"></i> Create Invoice</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Drug Modal -->
+<div class="modal-backdrop" id="addDrugModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3><i class="fa fa-pills"></i> Add Drug to Inventory</h3>
+      <button class="modal-close" onclick="closeModal('addDrugModal')"><i class="fa fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-form-grid">
+        <div class="form-field"><label>Drug Name *</label><input type="text" id="ad-name" placeholder="e.g. Amoxicillin 500mg" class="form-input"/></div>
+        <div class="form-field"><label>Category</label>
+          <select id="ad-cat" class="form-input">
+            <option>Analgesics</option><option>Antibiotics</option><option>Cardiology</option><option>Neurology</option><option>Oncology</option><option>Vitamins</option>
+          </select>
+        </div>
+        <div class="form-field"><label>Stock Quantity *</label><input type="number" id="ad-stock" placeholder="500" class="form-input"/></div>
+        <div class="form-field"><label>Unit</label>
+          <select id="ad-unit" class="form-input">
+            <option>Tablets</option><option>Vials</option><option>Capsules</option><option>Syrup (ml)</option><option>Ampoules</option>
+          </select>
+        </div>
+        <div class="form-field"><label>Expiry Date</label><input type="date" id="ad-expiry" class="form-input"/></div>
+        <div class="form-field"><label>Supplier</label><input type="text" id="ad-supplier" placeholder="Supplier name" class="form-input"/></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('addDrugModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addNewDrug()"><i class="fa fa-check"></i> Add Drug</button>
+    </div>
+  </div>
+</div>
+
+<!-- Patient Detail Modal -->
+<div class="modal-backdrop" id="patientDetailModal">
+  <div class="modal modal-xl">
+    <div class="modal-header">
+      <h3 id="patientDetailTitle"><i class="fa fa-user-injured"></i> Patient Details</h3>
+      <button class="modal-close" onclick="closeModal('patientDetailModal')"><i class="fa fa-times"></i></button>
+    </div>
+    <div class="modal-body" id="patientDetailBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('patientDetailModal')">Close</button>
+      <button class="btn btn-primary" onclick="dischargePatient()"><i class="fa fa-door-open"></i> Discharge</button>
+    </div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
